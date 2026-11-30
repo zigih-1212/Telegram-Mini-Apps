@@ -1,0 +1,23 @@
+{
+  "name": "skillforge",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "packages/domain"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace @skillforge/domain && npm run build --workspace @skillforge/api && npm run build --workspace @skillforge/web",
+    "test": "npm run test --workspace @skillforge/domain && npm run test --workspace @skillforge/api",
+    "typecheck": "npm run build --workspace @skillforge/domain && npm run typecheck --workspace @skillforge/domain && npm run typecheck --workspace @skillforge/api && npm run typecheck --workspace @skillforge/web",
+    "dev:api": "npm run start:dev --workspace @skillforge/api",
+    "dev:web": "npm run dev --workspace @skillforge/web",
+    "infra:up": "docker compose up -d postgres redis",
+    "infra:down": "docker compose down"
+  },
+  "devDependencies": {
+    "typescript": "~5.8.3",
+    "vitest": "^3.2.4"
+  }
+}
