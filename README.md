@@ -6,6 +6,8 @@
 
 Репозиторий: [github.com/zigih-1212/Telegram-Mini-Apps](https://github.com/zigih-1212/Telegram-Mini-Apps)
 
+**Демо:** [@demo_work_telegram_bot](https://t.me/demo_work_telegram_bot) — откройте бота и нажмите кнопку «SkillForge». Mini App работает внутри Telegram.
+
 ## Что умеет
 
 - Авторизация через Telegram `initData` с проверкой HMAC-подписи.
