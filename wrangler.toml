@@ -3,13 +3,13 @@ main = "src/worker/index.ts"
 compatibility_date = "2026-09-01"
 
 [vars]
-WEB_ORIGIN = "https://skillforge.pages.dev"
+WEB_ORIGIN = "https://skillforge-demo.pages.dev"
 DEV_AUTH_ENABLED = "false"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "skillforge-db"
-database_id = "YOUR_D1_DATABASE_ID"
+database_id = "bbd1542f-3158-48c3-bb31-e4c3c20ea58f"
 migrations_dir = "src/database/migrations"
 
 [[queues.producers]]
