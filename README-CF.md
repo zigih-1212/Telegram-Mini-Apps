@@ -4,6 +4,13 @@
 
 Основная версия на NestJS, PostgreSQL и Redis/BullMQ находится в ветке `main`. Пользовательский сценарий у версий общий, отличаются инфраструктура и слой хранения.
 
+## Демо
+
+- Mini App запускается из бота [@demo_work_telegram_bot](https://t.me/demo_work_telegram_bot) по кнопке «SkillForge».
+- Worker: `https://skillforge-cf.dvybornyh332.workers.dev`
+- Проверка состояния: `https://skillforge-cf.dvybornyh332.workers.dev/api/health`
+- Frontend: `https://skillforge-demo.pages.dev` (открывать внутри Telegram, прямой переход без `initData` не авторизует пользователя).
+
 ## Что совпадает с основной версией
 
 - Проверка подписи Telegram `initData` на каждом запросе к заказам.
