@@ -1,0 +1,26 @@
+name = "skillforge-cf"
+main = "src/worker/index.ts"
+compatibility_date = "2026-09-01"
+
+[vars]
+WEB_ORIGIN = "https://skillforge.pages.dev"
+DEV_AUTH_ENABLED = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "skillforge-db"
+database_id = "YOUR_D1_DATABASE_ID"
+migrations_dir = "src/database/migrations"
+
+[[queues.producers]]
+binding = "QUEUE"
+queue = "skillforge-orders"
+
+[[queues.consumers]]
+queue = "skillforge-orders"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 5
+
+[triggers]
+crons = ["* * * * *"]
