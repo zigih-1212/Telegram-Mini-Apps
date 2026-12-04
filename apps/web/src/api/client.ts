@@ -21,7 +21,19 @@ export interface LearningOrder {
 
 export type CreateOrderInput = LearningOrder["input"];
 
-const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
+const DEFAULT_API_URL = "http://localhost:3000/api";
+
+// `VITE_API_URL` встраивается на этапе сборки. Чистим значение: обрезаем
+// пробелы (классическая ловушка `set VAR=... &&`, когда пробел попадает в
+// значение), убираем хвостовые слэши и подставляем дефолт на пустоту —
+// иначе запрос уходит в `/api /orders` и Worker отвечает 404.
+function sanitizeApiUrl(raw: string | undefined): string {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return DEFAULT_API_URL;
+  return trimmed.replace(/\/+$/u, "");
+}
+
+export const apiUrl = sanitizeApiUrl(import.meta.env.VITE_API_URL);
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);

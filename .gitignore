@@ -7,4 +7,6 @@ coverage/
 .env
 .env.*
 !.env.example
+# Публичный адрес API для сборки Mini App, без секретов.
+!.env.production
 *.log
