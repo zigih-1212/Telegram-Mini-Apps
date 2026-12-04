@@ -1,4 +1,5 @@
 import { buildLearningPlan, type LearningPlanInput } from "../../packages/domain/src/learning-plan";
+import { normalizeOrderInput } from "../../packages/domain/src/order-input";
 import type { Env } from "../types/env";
 import { HttpError, readJsonBody } from "./http";
 
@@ -26,38 +27,14 @@ interface StoredOrder {
 const orderColumns = "id, status, input, result, failure_reason, created_at, payment_charge_id";
 
 function parseOrderInput(value: unknown): LearningPlanInput {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new HttpError(400, "Order input must be an object");
+  const result = normalizeOrderInput(value);
+  if (!result.ok) {
+    throw new HttpError(400, result.errors.join("; "));
   }
-  const input = value as Record<string, unknown>;
-  if (typeof input.skill !== "string" || input.skill.length < 2 || input.skill.length > 48) {
-    throw new HttpError(400, "Поле skill должно содержать от 2 до 48 символов");
-  }
-  if (!["beginner", "intermediate", "advanced"].includes(String(input.level))) {
-    throw new HttpError(400, "Поле level должно быть beginner, intermediate или advanced");
-  }
-  if (typeof input.goal !== "string" || input.goal.length < 8 || input.goal.length > 180) {
-    throw new HttpError(400, "Поле goal должно содержать от 8 до 180 символов");
-  }
-  if (
-    typeof input.deadlineDays !== "number" ||
-    !Number.isInteger(input.deadlineDays) ||
-    input.deadlineDays < 7 ||
-    input.deadlineDays > 90
-  ) {
-    throw new HttpError(400, "Поле deadlineDays должно быть целым числом от 7 до 90");
-  }
-  if (
-    typeof input.hoursPerWeek !== "number" ||
-    !Number.isInteger(input.hoursPerWeek) ||
-    input.hoursPerWeek < 1 ||
-    input.hoursPerWeek > 12
-  ) {
-    throw new HttpError(400, "Поле hoursPerWeek должно быть целым числом от 1 до 12");
-  }
+  const input = result.value;
   return {
     skill: input.skill,
-    level: String(input.level),
+    level: input.level,
     goal: input.goal,
     deadlineDays: input.deadlineDays,
     hoursPerWeek: input.hoursPerWeek,

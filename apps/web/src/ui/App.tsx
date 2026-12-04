@@ -1,6 +1,17 @@
 import { FormEvent, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, CreateOrderInput } from "../api/client";
+import {
+  DEFAULT_DEADLINE_DAYS,
+  DEFAULT_HOURS_PER_WEEK,
+  DEFAULT_ORDER_LEVEL,
+  GOAL_MAX_LENGTH,
+  GOAL_MIN_LENGTH,
+  SKILL_CATALOG,
+  SKILL_MAX_LENGTH,
+  SKILL_MIN_LENGTH,
+  normalizeOrderInput,
+} from "@skillforge/domain";
 
 const statusLabels: Record<string, string> = {
   pending_payment: "Ожидает оплаты", queued: "В очереди", processing: "Собираем маршрут",
@@ -9,7 +20,8 @@ const statusLabels: Record<string, string> = {
 
 export function App() {
   const [activeTab, setActiveTab] = useState<"new" | "orders">("new");
-  const [deadlineDays, setDeadlineDays] = useState(30);
+  const [deadlineDays, setDeadlineDays] = useState(DEFAULT_DEADLINE_DAYS);
+  const [formError, setFormError] = useState<string | null>(null);
   const idempotency = useRef<{ signature: string; key: string } | undefined>(undefined);
   const queryClient = useQueryClient();
   const orders = useQuery({
@@ -51,10 +63,21 @@ export function App() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const input: CreateOrderInput = {
-      skill: String(data.get("skill")), level: String(data.get("level")), goal: String(data.get("goal")),
-      deadlineDays: Number(data.get("deadlineDays")), hoursPerWeek: Number(data.get("hoursPerWeek")),
+    const candidate = {
+      skill: String(data.get("skill") ?? "").trim(),
+      level: String(data.get("level") ?? "").trim(),
+      goal: String(data.get("goal") ?? "").trim(),
+      deadlineDays: Number(data.get("deadlineDays")),
+      hoursPerWeek: Number(data.get("hoursPerWeek")),
     };
+    // Та же общая модель валидации, что на сервере (packages/domain).
+    const result = normalizeOrderInput(candidate);
+    if (!result.ok) {
+      setFormError(result.errors.join(" "));
+      return;
+    }
+    setFormError(null);
+    const input: CreateOrderInput = result.value;
     createOrder.mutate(input);
   }
 
@@ -88,15 +111,20 @@ export function App() {
       {activeTab === "new" ? (
         <section className="workspace">
           <div className="section-heading"><div><span className="eyebrow muted">НАСТРОЙКА МАРШРУТА</span><h2>С чего начнём?</h2></div><span className="step-pill">ШАГ 1 <b>—</b> 2</span></div>
-          <form className="form-card" onSubmit={submit} onInput={() => createOrder.reset()}>
+          <form className="form-card" onSubmit={submit} onInput={() => { createOrder.reset(); setFormError(null); }}>
             <div className="form-intro"><div className="form-number">01</div><div><h3>Расскажи о своей цели</h3><p>Чем точнее вводные, тем полезнее будет план.</p></div></div>
             <div className="form-grid">
-              <label className="field full"><span>Какой навык хочешь освоить?</span><input name="skill" placeholder="Например, продуктовая аналитика" minLength={2} maxLength={48} required /></label>
-              <label className="field"><span>Твой текущий уровень</span><select name="level" defaultValue="beginner"><option value="beginner">Начинаю с нуля</option><option value="intermediate">Уже есть база</option><option value="advanced">Хочу углубиться</option></select></label>
-              <label className="field"><span>Сколько времени в неделю?</span><select name="hoursPerWeek" defaultValue="5"><option value="2">2 часа</option><option value="5">5 часов</option><option value="8">8 часов</option><option value="12">12 часов</option></select></label>
-              <label className="field full"><span>Какой результат будет для тебя успехом?</span><textarea name="goal" placeholder="Например, собрать портфолио из трёх кейсов и найти первую работу" minLength={8} maxLength={180} required rows={3} /></label>
+              <label className="field full"><span>Какой навык хочешь освоить?</span>
+                <input name="skill" list="skill-catalog" autoComplete="off" placeholder="Начни вводить профессию или навык — есть подсказки" minLength={SKILL_MIN_LENGTH} maxLength={SKILL_MAX_LENGTH} required />
+                <small className="field-hint">Выбери профессию из подсказок или введи свою ({SKILL_MIN_LENGTH}–{SKILL_MAX_LENGTH} символов, осмысленное название).</small>
+                <datalist id="skill-catalog">{SKILL_CATALOG.map((item) => <option key={item} value={item} />)}</datalist>
+              </label>
+              <label className="field"><span>Твой текущий уровень</span><select name="level" defaultValue={DEFAULT_ORDER_LEVEL}><option value="beginner">Начинаю с нуля (рекомендуем)</option><option value="intermediate">Уже есть база</option><option value="advanced">Хочу углубиться</option></select></label>
+              <label className="field"><span>Сколько времени в неделю?</span><select name="hoursPerWeek" defaultValue={String(DEFAULT_HOURS_PER_WEEK)}><option value="2">2 часа</option><option value="5">5 часов (рекомендуем)</option><option value="8">8 часов</option><option value="12">12 часов</option></select></label>
+              <label className="field full"><span>Какой результат будет для тебя успехом?</span><textarea name="goal" placeholder="Например, собрать портфолио из трёх кейсов и найти первую работу" minLength={GOAL_MIN_LENGTH} maxLength={GOAL_MAX_LENGTH} required rows={3} /><small className="field-hint">Конкретный результат минимум из двух слов ({GOAL_MIN_LENGTH}–{GOAL_MAX_LENGTH} символов).</small></label>
               <label className="field full"><span>Желаемый срок</span><div className="range-row"><input aria-label="Срок в днях" name="deadlineDays" type="range" min="7" max="90" value={deadlineDays} onChange={(event) => setDeadlineDays(Number(event.currentTarget.value))} /><output>{deadlineDays} дней</output></div></label>
             </div>
+            {formError && <p className="form-error" role="alert">{formError}</p>}
             {createOrder.isError && <p className="form-error" role="alert">{createOrder.error.message}</p>}
             {createOrder.isSuccess && <p className="form-success" role="status">{createOrder.data.payment.status === "invoice_created" ? "Заказ создан. Подтверди оплату в Telegram Stars — маршрут появится после подтверждения." : createOrder.data.payment.status === "unavailable" ? createOrder.data.payment.message : "Этот ключ запроса уже связан с обработанным заказом."}</p>}
             <div className="form-footer"><span className="privacy-note">⌁ Твои ответы останутся только в твоём профиле</span><button className="primary-button" disabled={createOrder.isPending}>{createOrder.isPending ? "Создаём…" : "Собрать маршрут"}<span aria-hidden="true">↗</span></button></div>
